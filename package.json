@@ -30,7 +30,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/msimerson/ocsp.git"
+    "url": "git+https://github.com/haraka/ocsp.git"
   },
   "license": "MIT",
   "engines": {
