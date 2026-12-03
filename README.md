@@ -12,6 +12,12 @@ for the full history.
 $ npm install @haraka/ocsp
 ```
 
+```js
+import * as ocsp from '@haraka/ocsp'
+```
+
+CommonJS on Node 22.12+ can still `require('@haraka/ocsp')`.
+
 ## Parts
 
 1. Agent

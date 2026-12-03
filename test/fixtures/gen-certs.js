@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 
-'use strict'
+import { execFileSync } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const { execFileSync } = require('node:child_process')
-const { X509Certificate } = require('node:crypto')
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
-
-const FIXTURES_DIR = __dirname
+const FIXTURES_DIR = import.meta.dirname
 const SERVER_FIXTURES_DIR = path.join(FIXTURES_DIR, 'server')
 
 const CERT_LIFETIME_DAYS = 730
@@ -81,7 +80,7 @@ function generateFixtureSet (outDir, ocspUrl) {
   }
 }
 
-function checkAndGenerate () {
+export function checkAndGenerate () {
   if (certNeedsRegen(path.join(FIXTURES_DIR, 'issuer-cert.pem'))) {
     generateFixtureSet(FIXTURES_DIR, 'http://127.0.0.1:8000/ocsp')
   }
@@ -90,9 +89,7 @@ function checkAndGenerate () {
   }
 }
 
-if (require.main === module) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   generateFixtureSet(FIXTURES_DIR, 'http://127.0.0.1:8000/ocsp')
   generateFixtureSet(SERVER_FIXTURES_DIR, 'http://127.0.0.1:8002/ocsp')
 }
-
-module.exports = { checkAndGenerate }

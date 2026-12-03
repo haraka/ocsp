@@ -1,7 +1,7 @@
-const { describe, it, beforeEach } = require('node:test')
-const https = require('node:https')
+import { describe, it, beforeEach } from 'node:test'
+import https from 'node:https'
 
-const ocsp = require('../')
+import * as ocsp from '../lib/ocsp.js'
 
 describe('OCSP Agent', function () {
   let a

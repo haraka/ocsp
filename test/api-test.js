@@ -1,12 +1,10 @@
-'use strict'
+import { describe, it, before } from 'node:test'
+import assert from 'node:assert/strict'
+import tls from 'node:tls'
+import net from 'node:net'
 
-const { describe, it, before } = require('node:test')
-const assert = require('node:assert/strict')
-const tls = require('node:tls')
-const net = require('node:net')
-
-const ocsp = require('../')
-const fixtures = require('./fixtures')
+import * as ocsp from '../lib/ocsp.js'
+import * as fixtures from './fixtures/index.js'
 
 describe('OCSP Stapling Provider', function () {
   before(async () => {

@@ -1,10 +1,8 @@
-'use strict'
+import { describe, it, before, after } from 'node:test'
+import https from 'node:https'
 
-const { describe, it, before, after } = require('node:test')
-const https = require('node:https')
-
-const ocsp = require('../')
-const fixtures = require('./fixtures')
+import * as ocsp from '../lib/ocsp.js'
+import * as fixtures from './fixtures/index.js'
 
 describe('OCSP Cache', function () {
   const issuer = fixtures.certs.issuer

@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+- change: convert to ESM, require Node 22.12+
+- change: exports map; no deep imports
+- feat: .d.ts generated from JSDoc
+- doc(README): show the ESM import
+
 ### [1.2.0] - 2026-04-07
 
 - dep(simple-lru-cache): replaced with native Map
