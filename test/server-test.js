@@ -17,7 +17,7 @@ describe('OCSP Server', function () {
     server.close(done)
   })
 
-  it('should provide ocsp response to the client', (t, done) => {
+  it('should provide ocsp response to the client', async () => {
     server = ocsp.Server.create({
       cert: issuer.cert,
       key: issuer.key
@@ -29,27 +29,16 @@ describe('OCSP Server', function () {
       revocationReason: 'cACompromise'
     })
 
-    server.listen(OCSP_PORT, function () {
-      ocsp.check({
-        cert: good.cert,
-        issuer: issuer.cert
-      }, function (err, res) {
-        if (err) return done(err)
-        assert.strictEqual(res.certStatus.type, 'good')
-        next()
-      })
-    })
+    await new Promise((resolve) => server.listen(OCSP_PORT, resolve))
 
-    function next () {
-      ocsp.check({
-        cert: revoked.cert,
-        issuer: issuer.cert
-      }, function (err, res) {
-        assert.ok(err)
-        assert.strictEqual(res.certStatus.type, 'revoked')
-        done()
-      })
-    }
+    const res = await ocsp.check({ cert: good.cert, issuer: issuer.cert })
+    assert.strictEqual(res.certStatus.type, 'good')
+
+    await assert.rejects(ocsp.check({ cert: revoked.cert, issuer: issuer.cert }), (err) => {
+      assert.equal(err.message, 'OCSP Status: revoked')
+      assert.strictEqual(err.response.certStatus.type, 'revoked')
+      return true
+    })
   })
 })
 

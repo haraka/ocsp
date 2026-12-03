@@ -71,19 +71,25 @@ const server = https.createServer({
   res.end('hello world')
 })
 
+async function staple (cert, issuer) {
+  let url
+  try {
+    url = ocsp.getOCSPURI(cert)
+  } catch (err) {
+    if (err.code === 'ERR_AIA_NOT_FOUND') return // nothing to staple
+    throw err
+  }
+
+  const req = ocsp.request.generate(cert, issuer)
+  const cached = await cache.probe(req.id)
+  if (cached) return cached.response
+
+  return cache.request(req.id, { url, ocsp: req.data })
+}
+
+// node's tls emits OCSPRequest with a callback
 server.on('OCSPRequest', (cert, issuer, cb) => {
-  ocsp.getOCSPURI(cert, (err, uri) => {
-    if (err) return cb(err)
-    if (uri === null) return cb()
-
-    const req = ocsp.request.generate(cert, issuer)
-    cache.probe(req.id, (err, cached) => {
-      if (err) return cb(err)
-      if (cached !== false) return cb(null, cached.response)
-
-      cache.request(req.id, { url: uri, ocsp: req.data }, cb)
-    })
-  })
+  staple(cert, issuer).then((response) => cb(null, response), cb)
 })
 ```
 
@@ -93,13 +99,14 @@ NOTE: Constructor accepts an `options` object with the following properties:
 
 * `probe`: override `.probe()` method
 * `store`: override `.store()` method
-* `filter`: `filter(url, callback)` to whitelist CA URLs to request
+* `filter`: `async filter(url)` to allow CA URLs to request; reject to block one
 
 Has the following methods:
 
-* `.probe(id, callback)` — check if a response is cached
-* `.request(id, options, callback)` — fetch and cache a fresh OCSP response
-* `.store(id, response, maxTime, callback)` — store a response manually
+* `await .probe(id)` — the cached entry (`{ response, timer }`), or `false`
+* `await .request(id, { url, ocsp })` — fetch and cache a fresh OCSP response
+* `await .store(id, response, maxTime)` — store a response manually
+* `.getMaxStoreTime(response)` — ms until the response's nextUpdate; throws unless every status is `good`
 * `.clear()` — clear all cached responses and cancel all pending timers
 
 ## Server
@@ -149,17 +156,14 @@ Constructor options:
 Usage:
 
 ```js
-ocsp.check({
+const res = await ocsp.check({
   cert: cert,
   issuer: issuerCert
-}, (err, res) => {
-  if (err) throw err
-  console.log(res)
 })
 ```
 
 Send an OCSP request to the CA and ask if the cert is still valid. `res`
-contains the info.
+contains the info. Rejects unless the status is `good`; see `.verify()`.
 
 Options:
 
@@ -173,15 +177,17 @@ Options:
 Usage:
 
 ```js
-ocsp.verify({
+const res = await ocsp.verify({
   request: request,
   // Optional, `issuer: issuerCert,`
   response: response
-}, (err, res) => {
 })
 ```
 
-Verify that `response` matches the `request` and is signed by the CA.
+Verify that `response` matches the `request` and is signed by the CA, is
+current, and says `good`. On a mismatch, status or freshness error, the
+rejection's `err.response` holds the signed SingleResponse (for a revoked
+cert, its `certStatus` has the revocation details).
 
 Options:
 
@@ -205,11 +211,11 @@ Generate an OCSP request for `.verify()` or for sending manually to an OCSP serv
 Usage:
 
 ```javascript
-ocsp.getOCSPURI(cert, (err, uri) => {
-})
+const uri = ocsp.getOCSPURI(cert)
 ```
 
-Get the URI of the OCSP server from a certificate.
+Get the URI of the OCSP server from a certificate. Throws an error with
+`code` `ERR_AIA_NOT_FOUND` when the certificate has none.
 
 ## Attribution
 

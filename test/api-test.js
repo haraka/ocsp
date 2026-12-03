@@ -24,12 +24,11 @@ describe('OCSP Stapling Provider', function () {
             if (stapling) {
               const cert = client.getPeerCertificate(true)
               const req = ocsp.request.generate(cert.raw, cert.issuerCertificate.raw)
-              ocsp.verify({ request: req, response: stapling }, function (err, res) {
-                if (err) return done(err)
+              ocsp.verify({ request: req, response: stapling }).then((res) => {
                 assert.strictEqual(res.certStatus.type, 'good')
                 client.destroy()
                 socket.end(done)
-              })
+              }).catch(done)
             } else {
               done(new Error('empty stapling'))
             }
@@ -44,11 +43,12 @@ describe('OCSP Stapling Provider', function () {
   })
 
   describe('.getOCSPURI()', function () {
-    it('should work on cert without extensions', (t, done) => {
-      ocsp.getOCSPURI(fixtures.noExts, function (err) {
-        assert.ok(err)
-        done()
-      })
+    it('throws ERR_AIA_NOT_FOUND for a cert without extensions', () => {
+      assert.throws(() => ocsp.getOCSPURI(fixtures.noExts), { code: 'ERR_AIA_NOT_FOUND' })
+    })
+
+    it('returns the OCSP URL', () => {
+      assert.equal(ocsp.getOCSPURI(fixtures.certs.good.cert), 'http://127.0.0.1:8000/ocsp')
     })
   })
 })

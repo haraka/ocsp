@@ -9,7 +9,6 @@ import * as fixtures from './fixtures/index.js'
 describe('OCSP Cache', function () {
   const issuer = fixtures.certs.issuer
   const good = fixtures.certs.good
-  // const revoked = fixtures.certs.revoked
 
   let server
   let httpServer
@@ -36,13 +35,15 @@ describe('OCSP Cache', function () {
     cache = new ocsp.Cache()
   })
 
-  after((t, done) => {
-    // since node 19, http.globalAgent uses keep-alive connections by default
+  after(async () => {
+    // keep-alive connections (the default since node 19) would hold close() open
     agent.destroy()
-    server.close(() => {
-      httpServer.close(done)
-    })
-  }, { timeout: 5100 })
+    cache.clear()
+    for (const s of [server, httpServer]) {
+      s.closeAllConnections()
+      await new Promise((resolve) => s.close(resolve))
+    }
+  })
 
   it('should cache ocsp response', (t, done) => {
     httpServer = https.createServer({
@@ -52,28 +53,28 @@ describe('OCSP Cache', function () {
       res.end('hello world')
     })
 
+    let id
     httpServer.on('OCSPRequest', function (cert, issuer, cb) {
-      ocsp.getOCSPURI(cert, function (err, uri) {
-        if (err) return cb(err)
-
-        const req = ocsp.request.generate(cert, issuer || fixtures.certs.issuer.cert)
-        const options = {
-          url: uri,
-          ocsp: req.data
-        }
-
-        cache.request(req.id, options, cb)
-      })
+      const req = ocsp.request.generate(cert, issuer || fixtures.certs.issuer.cert)
+      id = req.id
+      Promise.try(() => cache.request(req.id, { url: ocsp.getOCSPURI(cert), ocsp: req.data }))
+        .then((response) => cb(null, response), cb)
     })
 
     httpServer.listen(8001, () => {
       const req = https.get({
+        agent,
         ca: issuer.cert,
-        rejectUnauthorized: false,
         servername: 'local.host',
         port: 8001
-      }, () => {
-        done()
+      }, async (res) => {
+        res.resume()
+        try {
+          assert.ok(await cache.probe(id))
+          done()
+        } catch (err) {
+          done(err)
+        }
       })
 
       req.on('error', done)
@@ -92,5 +93,47 @@ describe('OCSP Cache expiry timers', () => {
       assert.ifError(err)
       done()
     })
+  })
+})
+
+describe('OCSP Cache with a store override', () => {
+  const { issuer, good } = fixtures.certs
+  let responder, data, id
+
+  before(async () => {
+    responder = ocsp.Server.create({ cert: issuer.cert, key: issuer.key })
+    responder.addCert(43, 'good')
+    await new Promise((resolve) => responder.listen(0, '127.0.0.1', resolve))
+    const req = ocsp.request.generate(good.cert, issuer.cert)
+    id = req.id
+    data = { url: `http://127.0.0.1:${responder.address().port}/`, ocsp: req.data }
+  })
+
+  after(async () => {
+    responder.closeAllConnections()
+    await new Promise((resolve) => responder.close(resolve))
+  })
+
+  it('returns the response while the store is pending', async () => {
+    const stored = Promise.withResolvers()
+    const cache = new ocsp.Cache({ store: (...args) => { stored.resolve(args); return new Promise(() => {}) } })
+
+    const response = await cache.request(id, data)
+    const [storedId, storedResponse] = await stored.promise
+    assert.equal(storedId, id)
+    assert.deepEqual(storedResponse, response)
+  })
+
+  it('returns the response when the store rejects', async (t) => {
+    const unhandled = []
+    const onUnhandled = (reason) => unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    t.after(() => process.off('unhandledRejection', onUnhandled))
+
+    const cache = new ocsp.Cache({ store: async () => { throw new Error('store failed') } })
+    assert.ok(Buffer.isBuffer(await cache.request(id, data)))
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(unhandled, [])
   })
 })
