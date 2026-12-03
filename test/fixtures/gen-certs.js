@@ -89,8 +89,16 @@ export function checkAndGenerate () {
   }
 }
 
-// import.meta.url is the real path; argv[1] keeps any symlinks in the path the script was run by
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMain () {
+  try {
+    // import.meta.url is the real path; argv[1] keeps any symlinks in the path the script was run by
+    return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+  } catch {
+    return false // no script path: imported from node -e, or a script read from stdin
+  }
+}
+
+if (isMain()) {
   generateFixtureSet(FIXTURES_DIR, 'http://127.0.0.1:8000/ocsp')
   generateFixtureSet(SERVER_FIXTURES_DIR, 'http://127.0.0.1:8002/ocsp')
 }
