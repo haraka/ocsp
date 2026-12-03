@@ -2,6 +2,13 @@
 
 ### Unreleased
 
+- test: gen-certs runs via a symlinked path
+- fix(server): end 400 responses
+- fix(utils): parse certs with no extensions
+- fix(agent): allow certs with no AIA extension
+- test: local TLS servers replace badssl.com
+- fix(verify): pair responder certs with own TBS
+
 ### [2.0.0] - 2026-12-02
 
 - change: convert to ESM, require Node 24+
