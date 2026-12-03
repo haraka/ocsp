@@ -2,11 +2,11 @@
 
 ### Unreleased
 
-- change: convert to ESM, require Node 22.12+
+- change: convert to ESM, require Node 24+
 - change: exports map; no deep imports
 - feat: .d.ts generated from JSDoc
 - doc(README): show the ESM import
-- test: drop google.com check; it has no OCSP URL
+- test: drop google.com OCSP check
 
 ### [1.2.0] - 2026-04-07
 

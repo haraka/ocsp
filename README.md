@@ -16,7 +16,7 @@ $ npm install @haraka/ocsp
 import * as ocsp from '@haraka/ocsp'
 ```
 
-CommonJS on Node 22.12+ can still `require('@haraka/ocsp')`.
+CommonJS can still `require('@haraka/ocsp')`.
 
 ## Parts
 
