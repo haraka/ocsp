@@ -1,7 +1,9 @@
 import { describe, it, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
 import https from 'node:https'
 
 import * as ocsp from '../lib/ocsp.js'
+import * as fixtures from './fixtures/index.js'
 
 describe('OCSP Agent', function () {
   let a
@@ -56,4 +58,18 @@ describe('OCSP Agent failed', function () {
       })
     })
   }
+})
+
+describe('OCSP Agent without an OCSP URL', function () {
+  it('allows a certificate with no AuthorityInfoAccess extension', (t, done) => {
+    const raw = ocsp.utils.toDER(fixtures.noExts, 'CERTIFICATE')
+    const socket = {
+      authorized: true,
+      getPeerCertificate: () => ({ raw, issuerCertificate: { raw } })
+    }
+    new ocsp.Agent().handleOCSPResponse(socket, null, (err) => {
+      assert.equal(err, null)
+      done()
+    })
+  })
 })
