@@ -6,6 +6,7 @@
 - fix(utils): parse certs with no extensions
 - fix(agent): allow certs with no AIA extension
 - test: local TLS servers replace badssl.com
+- fix(verify): pair responder certs with own TBS
 
 ### [2.0.0] - 2026-12-02
 
