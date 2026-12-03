@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+### [2.0.0] - 2026-12-02
+
 - change: convert to ESM, require Node 24+
 - change: exports map; no deep imports
 - feat: .d.ts generated from JSDoc
@@ -64,6 +66,7 @@
 See the [indutny/ocsp](https://github.com/indutny/ocsp) repository for the
 original version history by Fedor Indutny.
 
+[2.0.0]: https://github.com/haraka/ocsp/releases/tag/v2.0.0
 [1.2.0]: https://github.com/haraka/ocsp/releases/tag/v1.2.0
 [1.1.1]: https://github.com/haraka/ocsp/releases/tag/v1.1.1
 [1.1.0]: https://github.com/haraka/ocsp/releases/tag/v1.1.0
