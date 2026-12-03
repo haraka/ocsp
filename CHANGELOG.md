@@ -4,6 +4,7 @@
 
 - fix(server): end 400 responses
 - fix(utils): parse certs with no extensions
+- fix(agent): allow certs with no AIA extension
 - test: local TLS servers replace badssl.com
 
 ### [2.0.0] - 2026-12-02

@@ -85,3 +85,20 @@ describe('OCSP Agent failed', function () {
     })
   }
 })
+
+describe('OCSP Agent without an OCSP URL', function () {
+  const raw = ocsp.utils.toDER(fixtures.noExts, 'CERTIFICATE')
+
+  for (const [name, peer] of [
+    ['with its issuer', { raw, issuerCertificate: { raw } }],
+    ['without its issuer', { raw }]
+  ]) {
+    it(`allows a certificate with no AuthorityInfoAccess extension, ${name}`, (t, done) => {
+      const socket = { authorized: true, getPeerCertificate: () => peer }
+      new ocsp.Agent().handleOCSPResponse(socket, null, (err) => {
+        assert.equal(err, null)
+        done()
+      })
+    })
+  }
+})
