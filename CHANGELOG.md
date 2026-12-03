@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- fix(server): end 400 responses
 - fix(utils): parse certs with no extensions
 - test: local TLS servers replace badssl.com
 
