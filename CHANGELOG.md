@@ -3,6 +3,7 @@
 ### Unreleased
 
 - fix(agent): allow certs with no AIA extension
+- test: local TLS servers replace badssl.com
 
 ### [2.0.0] - 2026-12-02
 
