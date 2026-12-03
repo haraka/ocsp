@@ -1,5 +1,6 @@
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import https from 'node:https'
 
 import * as ocsp from '../lib/ocsp.js'
@@ -78,6 +79,19 @@ describe('OCSP Cache', function () {
 
       req.on('error', done)
       req.end()
+    })
+  })
+})
+
+describe('OCSP Cache expiry timers', () => {
+  it("don't keep the process alive", { timeout: 10000 }, (t, done) => {
+    const script = `
+      import { Cache } from ${JSON.stringify(new URL('../lib/ocsp.js', import.meta.url).href)}
+      new Cache().store('id', Buffer.alloc(0), 60000, () => {})
+    `
+    execFile(process.execPath, ['--input-type=module', '-e', script], { timeout: 5000 }, (err) => {
+      assert.ifError(err)
+      done()
     })
   })
 })
