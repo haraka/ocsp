@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- test: gen-certs runs via a symlinked path
+
 - fix(server): end 400 responses
 - fix(utils): parse certs with no extensions
 - fix(agent): allow certs with no AIA extension
