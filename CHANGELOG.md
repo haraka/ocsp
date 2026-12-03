@@ -18,6 +18,7 @@
 - test: local TLS servers replace badssl.com
 - test: cache test checks the response is cached
 - test: gen-certs runs via a symlinked path
+- ci(release): call the shared release workflow
 
 ### [1.2.0] - 2026-04-07
 
