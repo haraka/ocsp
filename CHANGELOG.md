@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- fix(cache): expiry timers don't hold the process
+
 - test: gen-certs runs via a symlinked path
 
 - fix(server): end 400 responses
