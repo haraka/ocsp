@@ -1,4 +1,4 @@
-import { describe, it, after } from 'node:test'
+import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
 import * as ocsp from '../lib/ocsp.js'
@@ -51,4 +51,29 @@ describe('OCSP Server', function () {
       })
     }
   })
+})
+
+describe('OCSP Server bad requests', () => {
+  let server, url
+
+  before((t, done) => {
+    const { issuer } = fixtures.serverCerts
+    server = ocsp.Server.create({ cert: issuer.cert, key: issuer.key })
+    server.listen(0, '127.0.0.1', () => {
+      url = `http://127.0.0.1:${server.address().port}/`
+      done()
+    })
+  })
+  after((t, done) => server.close(done))
+
+  for (const [name, init] of [
+    ['a GET', { method: 'GET' }],
+    ['a POST without the OCSP content type', { method: 'POST', body: 'x', headers: { 'content-type': 'text/plain' } }]
+  ]) {
+    it(`answers ${name} with a complete 400`, async () => {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(2000) })
+      assert.equal(res.status, 400)
+      assert.equal(await res.text(), '')
+    })
+  }
 })
