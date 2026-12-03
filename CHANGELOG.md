@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- ci(release): call the shared release workflow
+
 ### [2.0.0] - 2026-12-02
 
 - change: convert to ESM, require Node 24+
