@@ -1,7 +1,7 @@
-const { describe, it, beforeEach } = require('node:test')
-const https = require('node:https')
+import { describe, it, beforeEach } from 'node:test'
+import https from 'node:https'
 
-const ocsp = require('../')
+import * as ocsp from '../lib/ocsp.js'
 
 describe('OCSP Agent', function () {
   let a
@@ -46,7 +46,7 @@ describe('OCSP Agent failed', function () {
   ]
 
   for (const host of websites) {
-    it('should connect and emit error ' + host, { timeout: 4000 }, (t, done) => {
+    it('should connect and emit error ' + host, { timeout: 6000 }, (t, done) => {
       https.get({
         host,
         port: 443,

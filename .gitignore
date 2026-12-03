@@ -7,3 +7,4 @@ npm-debug.log
 CLAUDE.md
 .github/copilot-instructions.md
 package-lock.json
+/types/

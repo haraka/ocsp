@@ -1,21 +1,32 @@
 {
   "name": "@haraka/ocsp",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "OCSP client and server APIs for node.js",
-  "main": "lib/ocsp.js",
-  "types": "index.d.ts",
+  "type": "module",
+  "main": "./lib/ocsp.js",
+  "types": "./types/ocsp.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/ocsp.d.ts",
+      "default": "./lib/ocsp.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "CHANGELOG.md",
-    "index.d.ts",
-    "lib"
+    "lib",
+    "types"
   ],
   "scripts": {
     "lint": "npx -y standard",
     "lint:fix": "npx -y standard --fix",
-    "test": "node --test test/*-test.js",
+    "test": "npm run test:types && node --test test/*-test.js",
     "test:coverage": "node --experimental-test-coverage --test test/*-test.js",
     "versions": "npx npm-dep-mgr check",
-    "versions:fix": "npx npm-dep-mgr update"
+    "versions:fix": "npx npm-dep-mgr update",
+    "prepack": "npm run types",
+    "types": "tsc -p tsconfig.json",
+    "test:types": "npm run types && tsc -p test/types"
   },
   "keywords": [
     "OCSP",
@@ -34,9 +45,12 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
   "dependencies": {
     "asn1.js": "^5.4.1",
     "asn1.js-rfc2560": "^5.0.1",

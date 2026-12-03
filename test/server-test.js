@@ -1,10 +1,8 @@
-'use strict'
+import { describe, it, after } from 'node:test'
+import assert from 'node:assert/strict'
 
-const { describe, it, after } = require('node:test')
-const assert = require('node:assert/strict')
-
-const ocsp = require('../')
-const fixtures = require('./fixtures')
+import * as ocsp from '../lib/ocsp.js'
+import * as fixtures from './fixtures/index.js'
 
 const OCSP_PORT = 8002
 
