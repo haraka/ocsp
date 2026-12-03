@@ -72,7 +72,7 @@ describe('OCSP Agent failed', function () {
       })
       after((t, done) => server.close(done))
 
-      it(`should connect and emit ${code}`, (t, done) => {
+      it(`should connect and emit ${code}`, { timeout: 2000 }, (t, done) => {
         https.get({
           host: '127.0.0.1',
           port: server.address().port,
