@@ -20,7 +20,7 @@ const OCSPSigningEKU = { extnID: 'extendedKeyUsage', critical: false, extnValue:
 /**
  * A BasicOCSPResponse reporting `status` for `req`, signed with `key` and embedding `certs`.
  */
-function respond (req, status, key, certs) {
+function respond (req, status, key, certs, { thisUpdate = new Date(), nextUpdate = new Date(Date.now() + 3600e3) } = {}) {
   const tbsResponseData = {
     version: 'v1',
     responderID: { type: 'byKey', value: Buffer.alloc(20) },
@@ -28,8 +28,8 @@ function respond (req, status, key, certs) {
     responses: [{
       certId: req.certID,
       certStatus: { type: status, value: null },
-      thisUpdate: new Date(),
-      nextUpdate: new Date(Date.now() + 3600e3)
+      thisUpdate,
+      nextUpdate
     }]
   }
   const signer = crypto.createSign('sha256WithRSAEncryption')
@@ -78,5 +78,51 @@ describe('verify() with a delegated responder', () => {
 
     const req = ocsp.request.generate(revoked.cert, issuer.cert)
     await assert.rejects(verify(req, respond(req, 'good', privateKey, [decode(good.cert), forged])), /Invalid signature/)
+  })
+})
+
+describe('verify() rejections', () => {
+  const rejection = async (promise) => {
+    try {
+      await promise
+    } catch (err) {
+      return err
+    }
+    assert.fail('expected a rejection')
+  }
+
+  describe('after the signature checks out, carry the signed SingleResponse', () => {
+    it('on a CertID mismatch', async () => {
+      const answered = ocsp.request.generate(revoked.cert, issuer.cert)
+      const asked = ocsp.request.generate(good.cert, issuer.cert)
+      const err = await rejection(verify(asked, respond(answered, 'good', issuer.key)))
+      assert.equal(err.message, 'Serial number mismatch')
+      assert.equal(err.response.certId.serialNumber.cmp(answered.certID.serialNumber), 0)
+    })
+
+    it('on an expired response', async () => {
+      const req = ocsp.request.generate(good.cert, issuer.cert)
+      const thisUpdate = new Date(Date.now() - 7200e3)
+      const nextUpdate = new Date(Date.now() - 3600e3)
+      const err = await rejection(verify(req, respond(req, 'good', issuer.key, undefined, { thisUpdate, nextUpdate })))
+      assert.equal(err.message, 'OCSP Response expired')
+      assert.equal(err.response.certStatus.type, 'good')
+    })
+  })
+
+  describe('before the signature checks out, carry nothing', () => {
+    it('on an invalid signature', async () => {
+      const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
+      const req = ocsp.request.generate(good.cert, issuer.cert)
+      const err = await rejection(verify(req, respond(req, 'good', privateKey)))
+      assert.equal(err.message, 'Invalid signature')
+      assert.equal(err.response, undefined)
+    })
+
+    it('on a malformed response', async () => {
+      const req = ocsp.request.generate(good.cert, issuer.cert)
+      const err = await rejection(verify(req, Buffer.from('not an OCSP response')))
+      assert.equal(err.response, undefined)
+    })
   })
 })

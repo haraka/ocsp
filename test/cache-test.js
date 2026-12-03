@@ -81,3 +81,45 @@ describe('OCSP Cache', function () {
     })
   })
 })
+
+describe('OCSP Cache with a store override', () => {
+  const { issuer, good } = fixtures.certs
+  let responder, data, id
+
+  before(async () => {
+    responder = ocsp.Server.create({ cert: issuer.cert, key: issuer.key })
+    responder.addCert(43, 'good')
+    await new Promise((resolve) => responder.listen(0, '127.0.0.1', resolve))
+    const req = ocsp.request.generate(good.cert, issuer.cert)
+    id = req.id
+    data = { url: `http://127.0.0.1:${responder.address().port}/`, ocsp: req.data }
+  })
+
+  after(async () => {
+    responder.closeAllConnections()
+    await new Promise((resolve) => responder.close(resolve))
+  })
+
+  it('returns the response while the store is pending', async () => {
+    const stored = Promise.withResolvers()
+    const cache = new ocsp.Cache({ store: (...args) => { stored.resolve(args); return new Promise(() => {}) } })
+
+    const response = await cache.request(id, data)
+    const [storedId, storedResponse] = await stored.promise
+    assert.equal(storedId, id)
+    assert.deepEqual(storedResponse, response)
+  })
+
+  it('returns the response when the store rejects', async (t) => {
+    const unhandled = []
+    const onUnhandled = (reason) => unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    t.after(() => process.off('unhandledRejection', onUnhandled))
+
+    const cache = new ocsp.Cache({ store: async () => { throw new Error('store failed') } })
+    assert.ok(Buffer.isBuffer(await cache.request(id, data)))
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(unhandled, [])
+  })
+})
