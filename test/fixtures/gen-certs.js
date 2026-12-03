@@ -89,7 +89,8 @@ export function checkAndGenerate () {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// import.meta.url is the real path; argv[1] keeps any symlinks in the path the script was run by
+if (fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   generateFixtureSet(FIXTURES_DIR, 'http://127.0.0.1:8000/ocsp')
   generateFixtureSet(SERVER_FIXTURES_DIR, 'http://127.0.0.1:8002/ocsp')
 }
