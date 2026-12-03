@@ -10,37 +10,12 @@ env:
   CI: true
 
 jobs:
-  ci-test:
-    needs: [get-lts]
+  ubuntu:
+    uses: haraka/.github/.github/workflows/ubuntu.yml@master
     permissions:
       contents: read
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ ubuntu-latest, windows-latest ]
-        node-version: ${{ fromJson(needs.get-lts.outputs.active) }}
-      fail-fast: false
 
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        fetch-depth: 1
-
-    - uses: actions/setup-node@v6
-      name: Use Node.js ${{ matrix.node-version }}
-      with:
-        node-version: ${{ matrix.node-version }}
-
-    - run: npm install
-    - run: npm run test
-
-  get-lts:
-    runs-on: ubuntu-latest
+  windows:
+    uses: haraka/.github/.github/workflows/windows.yml@master
     permissions:
       contents: read
-    steps:
-      - id: get
-        uses: msimerson/node-lts-versions@v1
-    outputs:
-      active: ${{ steps.get.outputs.active }}
-      lts: ${{ steps.get.outputs.lts }}%
