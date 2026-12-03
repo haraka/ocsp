@@ -1,7 +1,9 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, before, after, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
 import https from 'node:https'
 
 import * as ocsp from '../lib/ocsp.js'
+import * as fixtures from './fixtures/index.js'
 
 describe('OCSP Agent', function () {
   let a
@@ -40,9 +42,7 @@ describe('OCSP Agent failed', function () {
 
   const websites = [
     'p.vj-vid.com',
-    'vast.bp3861034.btrll.com',
-    'self-signed.badssl.com',
-    'untrusted-root.badssl.com'
+    'vast.bp3861034.btrll.com'
   ]
 
   for (const host of websites) {
@@ -53,6 +53,34 @@ describe('OCSP Agent failed', function () {
         agent: a
       }).on('error', () => {
         done()
+      })
+    })
+  }
+
+  const { issuer, good } = fixtures.certs
+  const servers = {
+    'self-signed': { cert: issuer.cert, key: issuer.key, code: 'DEPTH_ZERO_SELF_SIGNED_CERT' },
+    'untrusted-root': { cert: Buffer.concat([good.cert, issuer.cert]), key: good.key, code: 'SELF_SIGNED_CERT_IN_CHAIN' }
+  }
+
+  for (const [name, { cert, key, code }] of Object.entries(servers)) {
+    describe(name, () => {
+      let server
+      before((t, done) => {
+        server = https.createServer({ cert, key }, (req, res) => res.end())
+        server.listen(0, '127.0.0.1', done)
+      })
+      after((t, done) => server.close(done))
+
+      it(`should connect and emit ${code}`, { timeout: 2000 }, (t, done) => {
+        https.get({
+          host: '127.0.0.1',
+          port: server.address().port,
+          agent: a
+        }).on('error', (err) => {
+          assert.equal(err.code, code)
+          done()
+        })
       })
     })
   }

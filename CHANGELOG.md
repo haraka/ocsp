@@ -3,6 +3,7 @@
 ### Unreleased
 
 - fix(utils): parse certs with no extensions
+- test: local TLS servers replace badssl.com
 
 ### [2.0.0] - 2026-12-02
 
