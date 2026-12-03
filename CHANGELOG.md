@@ -6,6 +6,7 @@
 - change: exports map; no deep imports
 - feat: .d.ts generated from JSDoc
 - doc(README): show the ESM import
+- test: drop google.com check; it has no OCSP URL
 
 ### [1.2.0] - 2026-04-07
 

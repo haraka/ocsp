@@ -1,4 +1,4 @@
-import { describe, it, before } from 'node:test'
+import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import tls from 'node:tls'
 import net from 'node:net'
@@ -7,23 +7,6 @@ import * as ocsp from '../lib/ocsp.js'
 import * as fixtures from './fixtures/index.js'
 
 describe('OCSP Stapling Provider', function () {
-  before(async () => {
-    await fixtures.googleReady
-  })
-
-  describe('.check()', function () {
-    it('should validate google.com', (t, done) => {
-      ocsp.check({
-        cert: fixtures.google,
-        issuer: fixtures.googleIssuer
-      }, function (err, res) {
-        if (err) return done(err)
-        assert.strictEqual(res.certStatus.type, 'good')
-        done()
-      })
-    })
-  })
-
   describe('.verify()', function () {
     it("should verify reddit.com's stapling", (t, done) => {
       try {
