@@ -46,12 +46,7 @@ function respond (req, status, key, certs) {
   }, 'der')
 }
 
-/** @returns {Promise<any>} the verified response, or rejects with verify()'s error */
-function verify (request, response) {
-  return new Promise((resolve, reject) => {
-    ocsp.verify({ request, response }, (err, res) => err ? reject(err) : resolve(res))
-  })
-}
+const verify = (request, response) => ocsp.verify({ request, response })
 
 describe('verify() with a delegated responder', () => {
   let tmp, signer

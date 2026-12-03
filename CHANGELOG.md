@@ -2,19 +2,20 @@
 
 ### Unreleased
 
-- fix(server): end 400 responses
-- fix(utils): parse certs with no extensions
-- fix(agent): allow certs with no AIA extension
-- test: local TLS servers replace badssl.com
-- fix(verify): pair responder certs with own TBS
-
 ### [2.0.0] - 2026-12-02
 
 - change: convert to ESM, require Node 24+
 - change: exports map; no deep imports
+- change: promises replace callbacks
 - feat: .d.ts generated from JSDoc
+- fix(verify): pair responder certs with own TBS
+- fix(server): end 400 responses
+- fix(utils): parse certs with no extensions
+- fix(agent): allow certs with no AIA extension
 - doc(README): show the ESM import
 - test: drop google.com OCSP check
+- test: local TLS servers replace badssl.com
+- test: cache test checks the response is cached
 
 ### [1.2.0] - 2026-04-07
 

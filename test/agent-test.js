@@ -93,12 +93,9 @@ describe('OCSP Agent without an OCSP URL', function () {
     ['with its issuer', { raw, issuerCertificate: { raw } }],
     ['without its issuer', { raw }]
   ]) {
-    it(`allows a certificate with no AuthorityInfoAccess extension, ${name}`, (t, done) => {
+    it(`allows a certificate with no AuthorityInfoAccess extension, ${name}`, async () => {
       const socket = { authorized: true, getPeerCertificate: () => peer }
-      new ocsp.Agent().handleOCSPResponse(socket, null, (err) => {
-        assert.equal(err, null)
-        done()
-      })
+      assert.equal(await new ocsp.Agent().handleOCSPResponse(socket, null), undefined)
     })
   }
 })

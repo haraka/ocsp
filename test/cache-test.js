@@ -1,4 +1,5 @@
 import { describe, it, before, after } from 'node:test'
+import assert from 'node:assert/strict'
 import https from 'node:https'
 
 import * as ocsp from '../lib/ocsp.js'
@@ -7,7 +8,6 @@ import * as fixtures from './fixtures/index.js'
 describe('OCSP Cache', function () {
   const issuer = fixtures.certs.issuer
   const good = fixtures.certs.good
-  // const revoked = fixtures.certs.revoked
 
   let server
   let httpServer
@@ -34,13 +34,15 @@ describe('OCSP Cache', function () {
     cache = new ocsp.Cache()
   })
 
-  after((t, done) => {
-    // since node 19, http.globalAgent uses keep-alive connections by default
+  after(async () => {
+    // keep-alive connections (the default since node 19) would hold close() open
     agent.destroy()
-    server.close(() => {
-      httpServer.close(done)
-    })
-  }, { timeout: 5100 })
+    cache.clear()
+    for (const s of [server, httpServer]) {
+      s.closeAllConnections()
+      await new Promise((resolve) => s.close(resolve))
+    }
+  })
 
   it('should cache ocsp response', (t, done) => {
     httpServer = https.createServer({
@@ -50,28 +52,28 @@ describe('OCSP Cache', function () {
       res.end('hello world')
     })
 
+    let id
     httpServer.on('OCSPRequest', function (cert, issuer, cb) {
-      ocsp.getOCSPURI(cert, function (err, uri) {
-        if (err) return cb(err)
-
-        const req = ocsp.request.generate(cert, issuer || fixtures.certs.issuer.cert)
-        const options = {
-          url: uri,
-          ocsp: req.data
-        }
-
-        cache.request(req.id, options, cb)
-      })
+      const req = ocsp.request.generate(cert, issuer || fixtures.certs.issuer.cert)
+      id = req.id
+      Promise.try(() => cache.request(req.id, { url: ocsp.getOCSPURI(cert), ocsp: req.data }))
+        .then((response) => cb(null, response), cb)
     })
 
     httpServer.listen(8001, () => {
       const req = https.get({
+        agent,
         ca: issuer.cert,
-        rejectUnauthorized: false,
         servername: 'local.host',
         port: 8001
-      }, () => {
-        done()
+      }, async (res) => {
+        res.resume()
+        try {
+          assert.ok(await cache.probe(id))
+          done()
+        } catch (err) {
+          done(err)
+        }
       })
 
       req.on('error', done)
