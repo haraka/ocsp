@@ -20,12 +20,13 @@
   "scripts": {
     "lint": "npx -y standard",
     "lint:fix": "npx -y standard --fix",
-    "test": "node --test test/*-test.js",
+    "test": "npm run test:types && node --test test/*-test.js",
     "test:coverage": "node --experimental-test-coverage --test test/*-test.js",
     "versions": "npx npm-dep-mgr check",
     "versions:fix": "npx npm-dep-mgr update",
     "prepack": "npm run types",
-    "types": "tsc -p tsconfig.json"
+    "types": "tsc -p tsconfig.json",
+    "test:types": "npm run types && tsc -p test/types"
   },
   "keywords": [
     "OCSP",
